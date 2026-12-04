@@ -15,9 +15,11 @@ users_router = APIRouter(prefix="/api/users", tags=["Users (admin)"])
 def register(body: RegisterIn, con=Depends(get_db)):
     """التسجيل العام بيعمل حساب طالب. حسابات الدكاترة بيعملها الأدمن من /api/users."""
     try:
-        return services.create_user(con, body.full_name, body.email, body.password, role="student")
+        user = services.create_user(con, body.full_name, body.email, body.password, role="student")
     except services.Conflict as e:
         raise HTTPException(status.HTTP_409_CONFLICT, str(e))
+    services.link_student_account(con, user["id"], user["email"])
+    return user
 
 
 @router.post("/login", response_model=TokenOut)
