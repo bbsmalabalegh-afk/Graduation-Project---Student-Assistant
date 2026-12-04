@@ -16,7 +16,11 @@
     <!-- Navbar بسيط -->
     <nav class="navbar navbar-expand-lg custom-nav py-3">
         <div class="container">
-            <a class="navbar-brand fw-bold text-white" href="#">نظام التنبؤ بالتعثر الأكاديمي</a>
+            <div class="d-flex align-items-center gap-3">
+                <a class="navbar-brand fw-bold text-white m-0" href="dashboard.html">نظام التنبؤ بالتعثر الأكاديمي</a>
+                <a href="dashboard.html" class="nav-link text-white small fw-semibold">لوحة التحكم</a>
+                <a href="students.html" class="nav-link text-white-50 small" data-staff-only>الطلاب</a>
+            </div>
             <div class="d-flex align-items-center gap-3">
                 <span id="userName" class="text-white small"></span>
                 <a href="index.html" id="logoutBtn" class="btn btn-outline-light btn-sm">تسجيل الخروج</a>
@@ -25,6 +29,28 @@
     </nav>
 
     <div class="container my-5">
+
+        <!-- إحصائيات (للدكاترة والأدمن) — الأرقام جاية من /api/dashboard/stats -->
+        <div id="statsSection" class="mb-4 d-none" data-staff-only>
+            <div class="row g-3 mb-3">
+                <div class="col-6 col-lg-3"><div class="custom-card stat-card"><div class="text-sub small">إجمالي الطلاب</div><div id="statTotal" class="stat-value">—</div></div></div>
+                <div class="col-6 col-lg-3"><div class="custom-card stat-card"><div class="text-sub small">طلاب اتقيّموا</div><div id="statAssessed" class="stat-value">—</div></div></div>
+                <div class="col-6 col-lg-3"><div class="custom-card stat-card"><div class="text-sub small">خطر مرتفع</div><div id="statHigh" class="stat-value text-danger">—</div></div></div>
+                <div class="col-6 col-lg-3"><div class="custom-card stat-card"><div class="text-sub small">متوسط نسبة الخطر</div><div id="statAvg" class="stat-value">—</div></div></div>
+            </div>
+            <div class="row g-3">
+                <div class="col-lg-5"><div class="custom-card h-100"><h6 class="fw-bold title-main mb-3">توزيع الطلاب حسب الخطر</h6><canvas id="riskChart" height="220"></canvas></div></div>
+                <div class="col-lg-7"><div class="custom-card h-100"><h6 class="fw-bold title-main mb-3">الطلاب في خطر مرتفع حسب القسم</h6><canvas id="deptChart" height="220"></canvas></div></div>
+            </div>
+            <div class="text-end mt-2"><a href="students.html" class="small">عرض جدول الطلاب ←</a></div>
+        </div>
+
+        <!-- نتايجي (للطالب لو ملفه مربوط بحسابه) -->
+        <div id="myResults" class="custom-card mb-4 d-none">
+            <h5 class="fw-bold title-main mb-2">نتايجي</h5>
+            <div id="myResultsBody" class="small"></div>
+        </div>
+
         <div class="row g-4">
             
             <!-- نموذج إدخال بيانات الطالب -->
@@ -110,68 +136,30 @@
 
 
     <!-- ربط لوحة التحكم بالسيرفر وموديل الـ AI -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script src="js/api.js"></script>
     <script>
-        Auth.requireLogin();
+        const user = setupNav();
+        const isStaff = user && (user.role === "doctor" || user.role === "admin");
 
-        const user = Auth.user;
-        if (user) document.getElementById("userName").textContent = user.full_name;
-        document.getElementById("logoutBtn").addEventListener("click", () => Auth.clear());
-
+        // ---------- التنبؤ السريع ----------
         const form = document.getElementById("predictForm");
         const formError = document.getElementById("formError");
         const resultBox = document.getElementById("resultBox");
         const btn = document.getElementById("predictBtn");
-        const val = (id) => document.getElementById(id).value;
-
-        function readForm() {
-            return {
-                admission_grade: parseFloat(val("admission_grade")),
-                age_at_enrollment: parseInt(val("age_at_enrollment")),
-                sem1_enrolled: parseInt(val("sem1_enrolled")),
-                sem1_approved: parseInt(val("sem1_approved")),
-                sem1_grade: parseFloat(val("sem1_grade")),
-                sem2_enrolled: parseInt(val("sem2_enrolled")),
-                sem2_approved: parseInt(val("sem2_approved")),
-                sem2_grade: parseFloat(val("sem2_grade")),
-                tuition_up_to_date: val("tuition_up_to_date") === "1",
-                scholarship_holder: val("scholarship_holder") === "1",
-            };
-        }
-
-        function escapeHtml(t) {
-            const d = document.createElement("div");
-            d.textContent = t;
-            return d.innerHTML;
-        }
-
-        function showResult(r) {
-            const cls = { High: "status-risk", Medium: "status-medium", Low: "status-safe" }[r.risk_level];
-            resultBox.className = "p-4 w-100 rounded-3 " + cls;
-            const reasons = (r.reasons || []).map(x => "<li>" + escapeHtml(x) + "</li>").join("");
-            resultBox.innerHTML =
-                '<div class="fs-6">نسبة خطر التعثر</div>' +
-                '<div class="display-5 fw-bold my-2">' + r.risk_percent + '%</div>' +
-                '<div class="fs-5 fw-semibold">' + escapeHtml(r.risk_level_ar) + '</div>' +
-                '<div class="small mt-2">توقع الموديل: ' + escapeHtml(r.predicted_class_ar) + '</div>' +
-                (reasons ? '<ul class="result-reasons">' + reasons + '</ul>' : '') +
-                '<div class="small mt-3 opacity-75">النتيجة تقدير من موديل تعلم آلة وليست حكمًا نهائيًا.</div>';
-        }
 
         form.addEventListener("submit", async (e) => {
             e.preventDefault();
             formError.classList.add("d-none");
-            if (!form.checkValidity()) { form.reportValidity(); return; }
-            const data = readForm();
-            if (data.sem1_approved > data.sem1_enrolled || data.sem2_approved > data.sem2_enrolled) {
-                formError.textContent = "عدد المواد اللي نجح فيها مينفعش يكون أكبر من المواد المسجلة.";
-                formError.classList.remove("d-none");
-                return;
-            }
+            let data;
+            try { data = readRecord("", form); }
+            catch (err) { formError.textContent = err.message; formError.classList.remove("d-none"); return; }
             btn.disabled = true;
             btn.textContent = "جاري التحليل...";
             try {
-                showResult(await API.predict(data));
+                const r = await API.predict(data);
+                resultBox.className = "p-4 w-100 rounded-3 " + RISK[r.risk_level].box;
+                resultBox.innerHTML = resultHtml(r);
             } catch (err) {
                 formError.textContent = err.message;
                 formError.classList.remove("d-none");
@@ -180,6 +168,56 @@
                 btn.textContent = "تحليل الأداء والتنبؤ";
             }
         });
+
+        // ---------- الإحصائيات والرسومات ----------
+        async function loadStats() {
+            const st = await API.stats();
+            document.getElementById("statsSection").classList.remove("d-none");
+            document.getElementById("statTotal").textContent = st.total_students;
+            document.getElementById("statAssessed").textContent = st.assessed_students;
+            document.getElementById("statHigh").textContent = st.by_risk_level.High;
+            document.getElementById("statAvg").textContent = st.average_risk == null ? "—" : Math.round(st.average_risk * 1000) / 10 + "%";
+            if (typeof Chart === "undefined") return;  // لو مكتبة الرسومات مااتحملتش
+            Chart.defaults.font.family = "'Segoe UI', Tahoma, sans-serif";
+            new Chart(document.getElementById("riskChart"), {
+                type: "doughnut",
+                data: {
+                    labels: ["خطر مرتفع", "خطر متوسط", "خطر منخفض"],
+                    datasets: [{ data: [st.by_risk_level.High, st.by_risk_level.Medium, st.by_risk_level.Low],
+                                 backgroundColor: ["#a74545", "#a76617", "#176b4d"] }],
+                },
+                options: { plugins: { legend: { position: "bottom", rtl: true } } },
+            });
+            new Chart(document.getElementById("deptChart"), {
+                type: "bar",
+                data: {
+                    labels: st.by_department.map(d => d.department),
+                    datasets: [
+                        { label: "كل الطلاب", data: st.by_department.map(d => d.students), backgroundColor: "#dfe6e2" },
+                        { label: "خطر مرتفع", data: st.by_department.map(d => d.high_risk), backgroundColor: "#a74545" },
+                    ],
+                },
+                options: { plugins: { legend: { position: "bottom", rtl: true } },
+                           scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+            });
+        }
+
+        // ---------- نتايج الطالب ----------
+        async function loadMyResults() {
+            const box = document.getElementById("myResults");
+            try {
+                const me = await API.myProfile();
+                const preds = await API.studentPredictions(me.id);
+                box.classList.remove("d-none");
+                document.getElementById("myResultsBody").innerHTML = preds.length
+                    ? "آخر تقييم من الدكتور: " + riskBadge(preds[0].risk_level, preds[0].risk_probability) +
+                      ' <span class="text-sub">(' + escapeHtml((preds[0].created_at || "").slice(0, 10)) + ")</span>"
+                    : "ملفك مربوط بحسابك، ولسه الدكتور ماعملش تقييم.";
+            } catch (e) { /* ملف الطالب مش مربوط بحساب — عادي */ }
+        }
+
+        if (isStaff) loadStats().catch(err => { formError.textContent = err.message; formError.classList.remove("d-none"); });
+        else loadMyResults();
     </script>
 </body>
 </html>
