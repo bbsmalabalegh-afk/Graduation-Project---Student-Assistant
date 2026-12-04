@@ -18,7 +18,24 @@ jobs:
           pip install playwright
           python -m playwright install --with-deps chromium
       - name: Run tests (DB, auth, all API endpoints, real AI model, full browser test)
-        run: python -m pytest tests -v -s
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m pytest tests -v -s --tb=short 2>&1 | tee pytest.log
+          status=${PIPESTATUS[0]}
+          {
+            echo "## Test results"
+            echo '```'
+            grep -E "PASSED|FAILED|ERROR|passed|failed|skipped" pytest.log | tail -n 60
+            echo '```'
+            if [ "$status" != "0" ]; then
+              echo "## Failure details"
+              echo '```'
+              tail -n 120 pytest.log
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
