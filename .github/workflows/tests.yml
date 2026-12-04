@@ -13,6 +13,16 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: pip install -r requirements-dev.txt
-      - name: Run tests (DB, auth, all API endpoints, real AI model)
+        run: |
+          pip install -r requirements-dev.txt
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Run tests (DB, auth, all API endpoints, real AI model, full browser test)
         run: python -m pytest tests -v -s
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: e2e-screenshots/
+          if-no-files-found: ignore
