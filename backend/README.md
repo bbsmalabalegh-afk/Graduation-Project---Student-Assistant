@@ -1,9 +1,12 @@
 # Back-End — Student Success Prediction System
 **المسؤول:** عبد الرحمن داود (Back-End & Integration) — FastAPI + SQLite + JWT
 
+## الموقع الأونلاين
+**https://student-success-predictor-doood1.vercel.app** (على Vercel)
+
 ## التشغيل محليًا
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-dev.txt      # أو requirements.txt لو عايز السيرفر بس
 python -m backend.seed --admin-email admin@univ.edu --admin-password "ChangeMe123" --demo
 uvicorn backend.main:app --reload
 ```
@@ -24,8 +27,13 @@ backend/
   services.py        كل الـ SQL
   routers/           auth.py  students.py  predictions.py
   ml/predictor.py    ربط موديل بسملة (student_model.pkl)
-  seed.py            حسابات وبيانات تجريبية
-tests/               test_core.py (منطق) + test_api.py (كل الـ Endpoints)
+  seed.py            حسابات وبيانات تجريبية (10 طلاب)
+  bootstrap.py       تجهيز أول تشغيل: الجداول + الأدمن + البيانات التجريبية
+  ml/scaler.json     أرقام الـ StandardScaler (اتولدت من data/train.csv)
+api/index.py         نقطة الدخول على Vercel
+vercel.json          إعدادات Vercel
+tests/               test_core (منطق) + test_api (كل الـ Endpoints) + test_real_model (موديل بسملة)
+                     + test_e2e_browser (الموقع كله في متصفح حقيقي)
 ```
 
 ## الـ Endpoints
@@ -78,6 +86,30 @@ await API.students("?risk_level=High");
 await API.stats();
 ```
 
-## النشر على Render
+## الصفحات
+| الصفحة | لمين | فيها إيه |
+|---|---|---|
+| `index.html` | الكل | الصفحة الرئيسية |
+| `login.html` | الكل | تسجيل الدخول |
+| `register.html` | الطلاب | إنشاء حساب طالب (بيتربط بملفه لو الإيميل نفس اللي عند الدكتور) |
+| `dashboard.html` | الكل | تنبؤ سريع + (للدكتور) إحصائيات ورسومات + (للطالب) آخر تقييم ليه |
+| `students.html` | الدكتور/الأدمن | جدول الطلاب: بحث، فلترة، إضافة، درجات، تنبؤ، سجل، حذف |
+
+## متغيرات البيئة (Environment Variables)
+| المتغير | الوظيفة |
+|---|---|
+| `SECRET_KEY` | مفتاح تشفير التوكن (لازم قيمة عشوائية طويلة في الإنتاج) |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | حساب الأدمن بيتعمل تلقائي |
+| `SEED_DEMO=1` + `DEMO_DOCTOR_PASSWORD` | دكتور تجريبي `doctor@univ.edu` + 10 طلاب بنتايجهم لو قاعدة البيانات فاضية |
+| `DB_PATH` | مكان ملف SQLite (على Vercel تلقائي `/tmp/app.db`) |
+
+## النشر على Vercel (المستخدم حاليًا)
+- المشروع: `student-success-predictor` على حساب عبد الرحمن.
+- بيتنشر من فرع GitHub. `vercel.json` بيوجه كل الطلبات لـ `api/index.py`.
+- `requirements.txt` فيه مكتبات التشغيل بس (FastAPI, numpy, xgboost-cpu...) عشان الموقع يبقى خفيف.
+- ⚠️ قاعدة البيانات SQLite في `/tmp`: بتتمسح لما السيرفر يقف فترة، وبترجع البيانات التجريبية لوحدها.
+  أي حاجة بتتضاف (طلاب جداد/حسابات) مؤقتة. للتخزين الدائم محتاجين Postgres (زي Neon من Vercel Storage).
+
+## النشر على Render (بديل)
 `render.yaml` جاهز: Build `pip install -r requirements.txt` — Start `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`.
 حدد `ADMIN_EMAIL` و `ADMIN_PASSWORD` من لوحة Render. ملحوظة: SQLite على الخطة المجانية بيتمسح مع كل Deploy؛ للعرض النهائي يُفضّل PostgreSQL.
