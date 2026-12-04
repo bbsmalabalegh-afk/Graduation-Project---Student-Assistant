@@ -1,0 +1,11 @@
+data/
+tests/
+students.db
+model.joblib
+app.py
+student_app.py
+pipeline.py
+train_bsmala.py
+.github/
+__pycache__/
+*.pyc
