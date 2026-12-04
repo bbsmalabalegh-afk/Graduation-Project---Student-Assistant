@@ -6,13 +6,16 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent          # .../backend
 PROJECT_ROOT = BASE_DIR.parent                       # جذر الريبو
 
-# قاعدة البيانات (SQLite محليًا). منفصلة عن students.db بتاع نسخة Streamlit القديمة.
-DB_PATH = Path(os.getenv("DB_PATH", BASE_DIR / "data" / "app.db"))
+ON_VERCEL = bool(os.getenv("VERCEL"))
+
+# قاعدة البيانات (SQLite). منفصلة عن students.db بتاع نسخة Streamlit القديمة.
+# على Vercel الملفات read-only ما عدا /tmp، فبنحطها هناك.
+DB_PATH = Path(os.getenv("DB_PATH", "/tmp/app.db" if ON_VERCEL else BASE_DIR / "data" / "app.db"))
 
 # ملفات الموديل بتاع بسملة
 MODEL_PATH = Path(os.getenv("MODEL_PATH", PROJECT_ROOT / "student_model.pkl"))
 TRAIN_CSV = Path(os.getenv("TRAIN_CSV", PROJECT_ROOT / "data" / "train.csv"))
-SCALER_PATH = Path(os.getenv("SCALER_PATH", BASE_DIR / "ml" / "scaler.joblib"))
+SCALER_JSON = Path(os.getenv("SCALER_JSON", BASE_DIR / "ml" / "scaler.json"))
 
 # الواجهات (HTML/CSS/JS) — السيرفر بيعرضها على نفس الدومين
 FRONTEND_DIR = Path(os.getenv("FRONTEND_DIR", PROJECT_ROOT / "fronted"))
@@ -29,3 +32,9 @@ CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if 
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
 ADMIN_NAME = os.getenv("ADMIN_NAME", "System Admin")
+
+# بيانات تجريبية (دكتور + طلاب بدرجات ونتايج) بتتعمل تلقائي لو قاعدة البيانات فاضية.
+# مفيدة للعرض/المناقشة. باسورد الدكتور التجريبي من DEMO_DOCTOR_PASSWORD.
+SEED_DEMO = os.getenv("SEED_DEMO", "0") == "1"
+DEMO_DOCTOR_EMAIL = os.getenv("DEMO_DOCTOR_EMAIL", "doctor@univ.edu")
+DEMO_DOCTOR_PASSWORD = os.getenv("DEMO_DOCTOR_PASSWORD")

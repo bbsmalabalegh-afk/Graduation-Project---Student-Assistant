@@ -13,25 +13,19 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from . import config, services
-from .database import connect, init_db
+from . import config
+from .bootstrap import ensure_ready
 from .ml import predictor as ml
 from .routers import auth, predictions, students
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    init_db()
-    if config.ADMIN_EMAIL and config.ADMIN_PASSWORD:
-        con = connect()
-        try:
-            services.ensure_admin(con, config.ADMIN_EMAIL, config.ADMIN_PASSWORD, config.ADMIN_NAME)
-        finally:
-            con.close()
     try:  # نحمّل الموديل بدري عشان أول Request ميستناش
         ml.get_predictor()
     except RuntimeError as e:
         print("[WARN]", e)
+    ensure_ready()
     yield
 
 

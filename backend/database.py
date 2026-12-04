@@ -27,6 +27,8 @@ def init_db(db_path=None) -> None:
 
 def get_db():
     """FastAPI dependency: اتصال جديد لكل Request ويتقفل بعده."""
+    from .bootstrap import ensure_ready
+    ensure_ready()
     con = connect()
     try:
         yield con

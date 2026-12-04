@@ -33,6 +33,15 @@ def create_user(con, full_name, email, password, role="student"):
     return get_user(con, cur.lastrowid)
 
 
+def link_student_account(con, user_id, email):
+    """لو فيه طالب متسجل بنفس الإيميل ومش مربوط بحساب، نربطه بالحساب ده."""
+    con.execute(
+        "UPDATE students SET user_id = ? WHERE lower(email) = lower(?) AND user_id IS NULL",
+        (user_id, email.strip()),
+    )
+    con.commit()
+
+
 def get_user(con, user_id):
     row = con.execute(f"SELECT {USER_COLS} FROM users WHERE id = ?", (user_id,)).fetchone()
     if row is None:
@@ -88,7 +97,14 @@ def create_student(con, data: dict, created_by=None):
         con.commit()
     except sqlite3.IntegrityError as e:
         raise Conflict("Student code already exists") from e
-    return get_student(con, cur.lastrowid)
+    sid = cur.lastrowid
+    if data.get("email"):  # لو الطالب عامل حساب بنفس الإيميل نربطهم
+        row = con.execute("SELECT id FROM users WHERE email = ? AND role = 'student'",
+                          (data["email"].strip().lower(),)).fetchone()
+        if row:
+            con.execute("UPDATE students SET user_id = ? WHERE id = ?", (row["id"], sid))
+            con.commit()
+    return get_student(con, sid)
 
 
 def get_student(con, student_id):
