@@ -6,3 +6,4 @@ venv/
 backend/data/*.db
 backend/ml/scaler.joblib
 .pytest_cache/
+e2e-screenshots/
