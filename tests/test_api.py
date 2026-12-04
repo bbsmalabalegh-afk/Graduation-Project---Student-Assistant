@@ -17,6 +17,8 @@ _tmp = tempfile.mkdtemp()
 os.environ["DB_PATH"] = os.path.join(_tmp, "api_test.db")
 os.environ["ADMIN_EMAIL"] = "admin@test.edu"
 os.environ["ADMIN_PASSWORD"] = "AdminPass123"
+os.environ["SEED_DEMO"] = "1"
+os.environ["DEMO_DOCTOR_PASSWORD"] = "DemoDoc12345"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -41,7 +43,13 @@ def _login(client, email, password):
 
 def test_full_flow(client):
     assert client.get("/api/health").json()["status"] == "ok"
-    assert client.get("/").status_code == 200            # الواجهة بتتعرض
+    for page in ["/", "/login.html", "/register.html", "/dashboard.html", "/students.html", "/js/api.js", "/css/style.css"]:
+        assert client.get(page).status_code == 200, page   # الواجهة بتتعرض
+
+    # البيانات التجريبية اتعملت تلقائي (SEED_DEMO)
+    demo_h = _login(client, "doctor@univ.edu", "DemoDoc12345")
+    seeded = client.get("/api/dashboard/stats", headers=demo_h).json()
+    assert seeded["total_students"] == 10 and seeded["assessed_students"] == 10
 
     # تسجيل طالب + دخول
     r = client.post("/api/auth/register", json={"full_name": "Student One", "email": "s1@test.edu", "password": "Student123"})
@@ -77,7 +85,14 @@ def test_full_flow(client):
     assert client.get(f"/api/students/{sid}/predictions", headers=student_h).status_code == 403
     assert client.get("/api/students?risk_level=High", headers=doc_h).json()[0]["id"] == sid
     stats = client.get("/api/dashboard/stats", headers=doc_h).json()
-    assert stats["by_risk_level"]["High"] == 1
+    assert stats["by_risk_level"]["High"] == seeded["by_risk_level"]["High"] + 1
+
+    # ربط حساب الطالب بملفه بالإيميل
+    sid2 = client.post("/api/students", headers=doc_h, json={"student_code": "2024002", "full_name": "Laila Samy", "email": "laila@test.edu"}).json()["id"]
+    client.post("/api/auth/register", json={"full_name": "Laila Samy", "email": "laila@test.edu", "password": "Laila12345"})
+    laila_h = _login(client, "laila@test.edu", "Laila12345")
+    assert client.get("/api/students/me", headers=laila_h).json()["id"] == sid2
+    assert client.get(f"/api/students/{sid2}/predictions", headers=laila_h).status_code == 200
 
     assert client.put(f"/api/students/{sid}", headers=doc_h, json={"level": 3}).json()["level"] == 3
     assert client.delete(f"/api/students/{sid}", headers=doc_h).status_code == 204

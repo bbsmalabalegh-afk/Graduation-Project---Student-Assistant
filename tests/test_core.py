@@ -68,6 +68,19 @@ class ServiceTests(unittest.TestCase):
         self.assertIsNotNone(services.authenticate(self.con, "DOC@univ.edu", "Password1"))
         self.assertIsNone(services.authenticate(self.con, "doc@univ.edu", "nope"))
 
+    def test_student_account_linking(self):
+        s = services.create_student(self.con, dict(student_code="9", full_name="Mona Adel", email="mona@u.edu"))
+        u = services.create_user(self.con, "Mona Adel", "Mona@u.edu", "Password1")
+        services.link_student_account(self.con, u["id"], u["email"])
+        self.assertEqual(services.get_student_by_user(self.con, u["id"])["id"], s["id"])
+
+    def test_demo_seed(self):
+        from backend.seed import DEMO_STUDENTS, seed_demo
+        n = seed_demo(self.con, "doc@u.edu", "Doctor123", ml.Predictor(FakeModel(), IdentityScaler(), "fake"))
+        self.assertEqual(n, len(DEMO_STUDENTS))
+        self.assertEqual(services.dashboard_stats(self.con)["assessed_students"], len(DEMO_STUDENTS))
+        self.assertEqual(seed_demo(self.con, "doc@u.edu", "Doctor123"), 0)  # مرة تانية مش بيكرر
+
     def test_students_records_predictions_stats(self):
         s = services.create_student(self.con, dict(student_code="1", full_name="Ali Hassan", department="CS"))
         with self.assertRaises(services.Conflict):
@@ -100,11 +113,16 @@ class ServiceTests(unittest.TestCase):
 
 class PredictorTests(unittest.TestCase):
     def test_feature_engineering_matches_training_script(self):
-        X = ml.record_to_frame(GOOD)
-        self.assertEqual(list(X.columns), ml.MODEL_FEATURES)
-        self.assertAlmostEqual(X["Average_Grade"][0], 14.75)
-        self.assertEqual(X["Total_Approved"][0], 12)
-        self.assertAlmostEqual(X["Approved_Ratio"][0], 1.0, places=4)
+        X = ml.record_to_vector(GOOD)[0]
+        self.assertEqual(len(X), len(ml.MODEL_FEATURES))
+        self.assertAlmostEqual(X[1], 14.75)      # Average_Grade
+        self.assertEqual(X[2], 12)               # Total_Approved
+        self.assertAlmostEqual(X[3], 1.0, places=4)  # Approved_Ratio
+
+    def test_json_scaler_file(self):
+        sc = ml.JsonScaler.load(ml.config.SCALER_JSON)
+        z = sc.transform(ml.record_to_vector(GOOD))
+        self.assertEqual(z.shape, (1, 9))
 
     def test_levels(self):
         self.assertEqual(ml.risk_level_for(0.8), "High")
