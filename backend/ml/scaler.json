@@ -1,0 +1,36 @@
+{
+  "features": [
+    "Admission grade",
+    "Average_Grade",
+    "Total_Approved",
+    "Approved_Ratio",
+    "Curricular units 1st sem (grade)",
+    "Curricular units 2nd sem (grade)",
+    "Age at enrollment",
+    "Tuition fees up to date",
+    "Scholarship holder"
+  ],
+  "mean": [
+    125.3639713928189,
+    9.810973632932532,
+    8.185721006821923,
+    59.46059227610019,
+    9.995861915127637,
+    9.62608535073743,
+    22.27865338874513,
+    0.8936459395174992,
+    0.24739277032855014
+  ],
+  "scale": [
+    12.562246043871903,
+    5.253611956902928,
+    5.3543088549700215,
+    7202.755169685737,
+    5.264189214835668,
+    5.545998400283016,
+    6.889196101761724,
+    0.3082902436039542,
+    0.43149691484147995
+  ],
+  "source": "StandardScaler fit on data/train.csv exactly like train_bsmala.py"
+}
