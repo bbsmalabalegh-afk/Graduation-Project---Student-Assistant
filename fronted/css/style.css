@@ -152,3 +152,20 @@ body {
   margin: 12px 0 0;
   padding-right: 18px;
 }
+
+/* ================================================= */
+/* 8. كروت الإحصائيات وجدول الطلاب                   */
+/* ================================================= */
+.stat-card {
+  padding: 1.25rem 1.5rem;
+}
+
+.stat-value {
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+
+.table > :not(caption) > * > * {
+  padding: 0.85rem 1rem;
+}
