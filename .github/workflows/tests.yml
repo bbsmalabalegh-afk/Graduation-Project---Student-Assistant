@@ -20,9 +20,9 @@ jobs:
       - name: Run tests (DB, auth, all API endpoints, real AI model, full browser test)
         shell: bash
         run: |
-          set -o pipefail
-          python -m pytest tests -v -s --tb=short 2>&1 | tee pytest.log
-          status=${PIPESTATUS[0]}
+          status=0
+          python -m pytest tests -v -s --tb=short > pytest.log 2>&1 || status=$?
+          cat pytest.log
           {
             echo "## Test results"
             echo '```'
