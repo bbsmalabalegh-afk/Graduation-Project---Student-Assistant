@@ -1,5 +1,10 @@
-pandas
+# ===== تشغيل السيرفر (الموقع) — ده اللي Vercel/Render بيسطّبه =====
+fastapi>=0.110
+uvicorn[standard]
+pydantic>=2
+PyJWT>=2.8
 numpy
-scikit-learn
-streamlit
-plotly
+joblib
+# موديل بسملة (XGBoost). على Linux بنستخدم النسخة الخفيفة CPU بس.
+xgboost-cpu; sys_platform == "linux"
+xgboost; sys_platform != "linux"

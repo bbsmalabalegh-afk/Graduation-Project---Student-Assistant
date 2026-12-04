@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الطلاب - Student Success Predictor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg custom-nav py-3">
+        <div class="container">
+            <div class="d-flex align-items-center gap-3">
+                <a class="navbar-brand fw-bold text-white m-0" href="dashboard.html">نظام التنبؤ بالتعثر الأكاديمي</a>
+                <a href="dashboard.html" class="nav-link text-white-50 small">لوحة التحكم</a>
+                <a href="students.html" class="nav-link text-white small fw-semibold" data-staff-only>الطلاب</a>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <span id="userName" class="text-white small"></span>
+                <a href="index.html" id="logoutBtn" class="btn btn-outline-light btn-sm">تسجيل الخروج</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-5">
+        <div id="pageError" class="alert alert-danger small d-none" role="alert"></div>
+
+        <!-- العنوان + البحث والفلترة -->
+        <div class="custom-card mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <h4 class="fw-bold title-main mb-1">جدول الطلاب</h4>
+                    <p class="text-sub small mb-0">ابحث عن طالب، أدخل درجاته، واعرف نسبة خطر التعثر.</p>
+                </div>
+                <button id="toggleAdd" class="btn btn-main">+ إضافة طالب</button>
+            </div>
+            <div class="row g-2 mt-3">
+                <div class="col-md-8">
+                    <input type="search" id="search" class="form-control custom-input" placeholder="ابحث بالاسم أو الرقم الجامعي">
+                </div>
+                <div class="col-md-4">
+                    <select id="riskFilter" class="form-select custom-input">
+                        <option value="">كل مستويات الخطر</option>
+                        <option value="High">خطر مرتفع</option>
+                        <option value="Medium">خطر متوسط</option>
+                        <option value="Low">خطر منخفض</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- إضافة طالب -->
+        <div id="addCard" class="custom-card mb-4 d-none">
+            <h5 class="fw-bold title-main mb-3">إضافة طالب جديد</h5>
+            <div id="addError" class="alert alert-danger small d-none" role="alert"></div>
+            <form id="addForm" class="row g-3" novalidate>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold" for="newCode">الرقم الجامعي</label>
+                    <input id="newCode" class="form-control custom-input" maxlength="30" required>
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label small fw-semibold" for="newName">الاسم بالكامل</label>
+                    <input id="newName" class="form-control custom-input" minlength="3" maxlength="100" required>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label small fw-semibold" for="newEmail">الإيميل (اختياري)</label>
+                    <input id="newEmail" type="email" class="form-control custom-input">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold" for="newDept">القسم</label>
+                    <input id="newDept" class="form-control custom-input" maxlength="80" placeholder="Computer Science">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold" for="newLevel">الفرقة</label>
+                    <input id="newLevel" type="number" min="1" max="7" class="form-control custom-input">
+                </div>
+                <div class="col-12">
+                    <button type="submit" id="addBtn" class="btn btn-main">حفظ الطالب</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- الجدول -->
+        <div class="custom-card mb-4 p-0 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>الرقم الجامعي</th>
+                            <th>الاسم</th>
+                            <th>القسم</th>
+                            <th>الفرقة</th>
+                            <th>آخر تقييم</th>
+                            <th class="text-center">إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentsBody">
+                        <tr><td colspan="6" class="text-center text-sub py-4">جاري التحميل...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- تفاصيل الطالب: الدرجات + التنبؤ + السجل -->
+        <div id="detailCard" class="d-none">
+            <div class="row g-4">
+                <div class="col-lg-7">
+                    <div class="custom-card h-100">
+                        <h5 class="fw-bold title-main mb-1">درجات: <span id="detailName"></span></h5>
+                        <p class="text-sub small mb-3">الدرجات بتتحفظ في ملف الطالب، والموديل بيحسب نسبة الخطر على طول.</p>
+                        <div id="detailError" class="alert alert-danger small d-none" role="alert"></div>
+                        <form id="recordForm" novalidate>
+                            <div id="recordFields"></div>
+                            <button type="submit" id="predictBtn" class="btn btn-main w-100 mt-3">حفظ الدرجات وحساب الخطر</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="custom-card text-center mb-4">
+                        <h5 class="fw-bold title-main mb-3">النتيجة</h5>
+                        <div id="resultBox" class="result-placeholder p-4 w-100 rounded-3">
+                            <span class="text-muted">اضغط "حفظ الدرجات وحساب الخطر"</span>
+                        </div>
+                    </div>
+                    <div class="custom-card">
+                        <h6 class="fw-bold title-main mb-3">سجل التقييمات</h6>
+                        <div id="historyBox" class="small text-sub">لا يوجد تقييمات سابقة.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        const user = setupNav();
+        if (user && user.role === "student") window.location.href = "dashboard.html";
+
+        const $ = (id) => document.getElementById(id);
+        const showErr = (box, msg) => { box.textContent = msg; box.classList.remove("d-none"); };
+        const hideErr = (box) => box.classList.add("d-none");
+        let current = null;
+
+        // ---------- الجدول ----------
+        async function loadStudents() {
+            const params = new URLSearchParams();
+            if ($("search").value.trim()) params.set("search", $("search").value.trim());
+            if ($("riskFilter").value) params.set("risk_level", $("riskFilter").value);
+            try {
+                const list = await API.students(params.toString() ? "?" + params : "");
+                renderTable(list);
+            } catch (err) { showErr($("pageError"), err.message); }
+        }
+
+        function renderTable(list) {
+            const body = $("studentsBody");
+            if (!list.length) {
+                body.innerHTML = '<tr><td colspan="6" class="text-center text-sub py-4">مفيش طلاب مطابقين.</td></tr>';
+                return;
+            }
+            body.innerHTML = list.map(s =>
+                "<tr>" +
+                "<td>" + escapeHtml(s.student_code) + "</td>" +
+                '<td class="fw-semibold">' + escapeHtml(s.full_name) + "</td>" +
+                "<td>" + escapeHtml(s.department || "—") + "</td>" +
+                "<td>" + escapeHtml(s.level || "—") + "</td>" +
+                "<td>" + riskBadge(s.latest_risk_level, s.latest_risk_probability) + "</td>" +
+                '<td class="text-center text-nowrap">' +
+                '<button class="btn btn-sm btn-outline-success me-1" data-open="' + s.id + '">درجات وتنبؤ</button>' +
+                '<button class="btn btn-sm btn-outline-danger" data-del="' + s.id + '">حذف</button>' +
+                "</td></tr>").join("");
+        }
+
+        $("studentsBody").addEventListener("click", async (e) => {
+            const openId = e.target.getAttribute("data-open");
+            const delId = e.target.getAttribute("data-del");
+            if (openId) openStudent(parseInt(openId));
+            if (delId) {
+                // تأكيد على خطوتين بدل نافذة confirm
+                if (e.target.dataset.confirm !== "1") {
+                    e.target.dataset.confirm = "1";
+                    e.target.textContent = "تأكيد الحذف؟";
+                    setTimeout(() => { e.target.dataset.confirm = ""; e.target.textContent = "حذف"; }, 4000);
+                    return;
+                }
+                try {
+                    await API.deleteStudent(parseInt(delId));
+                    if (current && current.id === parseInt(delId)) $("detailCard").classList.add("d-none");
+                    loadStudents();
+                } catch (err) { showErr($("pageError"), err.message); }
+            }
+        });
+
+        let searchTimer;
+        $("search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadStudents, 300); });
+        $("riskFilter").addEventListener("change", loadStudents);
+
+        // ---------- إضافة طالب ----------
+        $("toggleAdd").addEventListener("click", () => $("addCard").classList.toggle("d-none"));
+        $("addForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            hideErr($("addError"));
+            if (!$("addForm").checkValidity()) { $("addForm").reportValidity(); return; }
+            const body = {
+                student_code: $("newCode").value.trim(),
+                full_name: $("newName").value.trim(),
+                email: $("newEmail").value.trim() || null,
+                department: $("newDept").value.trim() || null,
+                level: $("newLevel").value ? parseInt($("newLevel").value) : null,
+            };
+            $("addBtn").disabled = true;
+            try {
+                const s = await API.createStudent(body);
+                $("addForm").reset();
+                $("addCard").classList.add("d-none");
+                await loadStudents();
+                openStudent(s.id);
+            } catch (err) {
+                showErr($("addError"), err.message === "Student code already exists" ? "الرقم الجامعي ده متسجل قبل كده." : err.message);
+            } finally { $("addBtn").disabled = false; }
+        });
+
+        // ---------- تفاصيل طالب ----------
+        $("recordFields").innerHTML = recordFormHtml("r_");
+
+        async function openStudent(id) {
+            hideErr($("detailError"));
+            try {
+                const [s, records, preds] = await Promise.all([API.students("/" + id), API.records(id), API.studentPredictions(id)]);
+                current = s;
+                $("detailName").textContent = s.full_name + " (" + s.student_code + ")";
+                $("recordForm").reset();
+                if (records.length) {  // نملا الفورم بآخر درجات محفوظة
+                    const r = records[0];
+                    ["admission_grade", "age_at_enrollment", "sem1_enrolled", "sem1_approved", "sem1_grade",
+                     "sem2_enrolled", "sem2_approved", "sem2_grade"].forEach(k => { $("r_" + k).value = r[k]; });
+                    $("r_tuition_up_to_date").value = r.tuition_up_to_date ? "1" : "0";
+                    $("r_scholarship_holder").value = r.scholarship_holder ? "1" : "0";
+                }
+                if (preds.length) showResult(preds[0]); else resetResult();
+                renderHistory(preds);
+                $("detailCard").classList.remove("d-none");
+                $("detailCard").scrollIntoView({ behavior: "smooth" });
+            } catch (err) { showErr($("pageError"), err.message); }
+        }
+
+        function resetResult() {
+            $("resultBox").className = "result-placeholder p-4 w-100 rounded-3";
+            $("resultBox").innerHTML = '<span class="text-muted">لسه مفيش تقييم للطالب ده.</span>';
+        }
+
+        function showResult(r) {
+            const p = r.risk_percent != null ? r : Object.assign({}, r, {
+                risk_percent: Math.round(r.risk_probability * 1000) / 10,
+                risk_level_ar: RISK[r.risk_level].ar,
+                predicted_class_ar: { Dropout: "معرض للتعثر/الانسحاب", Enrolled: "مستمر لكن متأخر", Graduate: "في الطريق للتخرج" }[r.predicted_class],
+                reasons: [],
+            });
+            $("resultBox").className = "p-4 w-100 rounded-3 " + RISK[p.risk_level].box;
+            $("resultBox").innerHTML = resultHtml(p);
+        }
+
+        function renderHistory(preds) {
+            if (!preds.length) { $("historyBox").textContent = "لا يوجد تقييمات سابقة."; return; }
+            $("historyBox").innerHTML = '<table class="table table-sm mb-0"><tbody>' + preds.map(p =>
+                "<tr><td>" + escapeHtml((p.created_at || "").slice(0, 16)) + "</td><td>" +
+                riskBadge(p.risk_level, p.risk_probability) + "</td></tr>").join("") + "</tbody></table>";
+        }
+
+        $("recordForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            hideErr($("detailError"));
+            if (!current) return;
+            let rec;
+            try { rec = readRecord("r_", $("recordForm")); } catch (err) { showErr($("detailError"), err.message); return; }
+            $("predictBtn").disabled = true;
+            $("predictBtn").textContent = "جاري التحليل...";
+            try {
+                const r = await API.predictStudent(current.id, rec);
+                showResult(r);
+                renderHistory(await API.studentPredictions(current.id));
+                loadStudents();
+            } catch (err) { showErr($("detailError"), err.message); }
+            finally { $("predictBtn").disabled = false; $("predictBtn").textContent = "حفظ الدرجات وحساب الخطر"; }
+        });
+
+        loadStudents();
+    </script>
+</body>
+</html>

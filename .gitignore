@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+backend/data/*.db
+backend/ml/scaler.joblib
+.pytest_cache/
+e2e-screenshots/

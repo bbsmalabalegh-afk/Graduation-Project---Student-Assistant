@@ -137,3 +137,35 @@ body {
   border: 1px solid var(--red) !important;
   color: var(--red) !important;
 }
+/* ================================================= */
+/* 7. حالة الخطر المتوسط + أسباب النتيجة (ربط الـ API) */
+/* ================================================= */
+.status-medium {
+  background-color: var(--amber-soft) !important;
+  border: 1px solid var(--amber) !important;
+  color: var(--amber) !important;
+}
+
+.result-reasons {
+  text-align: right;
+  font-size: 0.9rem;
+  margin: 12px 0 0;
+  padding-right: 18px;
+}
+
+/* ================================================= */
+/* 8. كروت الإحصائيات وجدول الطلاب                   */
+/* ================================================= */
+.stat-card {
+  padding: 1.25rem 1.5rem;
+}
+
+.stat-value {
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+
+.table > :not(caption) > * > * {
+  padding: 0.85rem 1rem;
+}

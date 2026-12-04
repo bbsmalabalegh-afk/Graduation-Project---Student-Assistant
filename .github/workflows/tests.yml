@@ -1,0 +1,45 @@
+name: Backend tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          pip install -r requirements-dev.txt
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Run tests (DB, auth, all API endpoints, real AI model, full browser test)
+        shell: bash
+        run: |
+          status=0
+          python -m pytest tests -v -s --tb=short > pytest.log 2>&1 || status=$?
+          cat pytest.log
+          {
+            echo "## Test results"
+            echo '```'
+            grep -E "PASSED|FAILED|ERROR|passed|failed|skipped" pytest.log | tail -n 60
+            echo '```'
+            if [ "$status" != "0" ]; then
+              echo "## Failure details"
+              echo '```'
+              tail -n 120 pytest.log
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: e2e-screenshots/
+          if-no-files-found: ignore

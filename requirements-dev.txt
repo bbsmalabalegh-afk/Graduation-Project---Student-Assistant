@@ -1,0 +1,8 @@
+# ===== التطوير والتدريب والاختبارات =====
+-r requirements.txt
+pandas
+scikit-learn
+streamlit
+plotly
+pytest
+httpx
