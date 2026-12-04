@@ -3,11 +3,18 @@
 // كل الصفحات بتستخدم الملف ده عشان تكلم الـ API
 // =====================================================
 
-// لو الصفحة متفتحة من السيرفر نفسه (uvicorn) بنستخدم نفس الدومين،
-// ولو متفتحة من Live Server أو كملف مباشر بنكلم السيرفر المحلي على 8000.
-const API_BASE = (location.protocol === "file:" || (location.port && location.port !== "8000" && location.hostname.match(/^(localhost|127\.0\.0\.1)$/)))
-  ? "http://127.0.0.1:8000"
-  : "";
+// عنوان السيرفر:
+// - الطبيعي: نفس الدومين/البورت اللي الصفحة جاية منه (uvicorn أو Vercel بيعرضوا الصفحات بنفسهم).
+// - لو الصفحة متفتحة كملف مباشر أو من VS Code Live Server (بورت 5500/5501) بنكلم السيرفر المحلي على 8000.
+// - وتقدر تغيّره يدويًا:  localStorage.setItem("ssp_api_base", "http://127.0.0.1:9000")
+const API_BASE = (() => {
+  try {
+    const custom = localStorage.getItem("ssp_api_base");
+    if (custom) return custom.replace(/\/$/, "");
+  } catch (e) { /* storage مش متاح */ }
+  if (location.protocol === "file:" || ["5500", "5501"].includes(location.port)) return "http://127.0.0.1:8000";
+  return "";
+})();
 
 const Auth = {
   get token() {
